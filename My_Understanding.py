@@ -17,25 +17,38 @@ load_dotenv()
 #OpenAI Modules
 from openai import AsyncOpenAI
 
+
 # Semantic Kernel Modules
 from semantic_kernel.agents import ChatCompletionAgent, ChatHistoryAgentThread
 from semantic_kernel.connectors.ai.open_ai import OpenAIChatCompletion
-from semantic_kernel.connectors.ai.ollama import OllamaChatCompletion
+from semantic_kernel.connectors.ai.ollama import OllamaChatCompletion                                   ### ALT Ollama for Semantic Kernel
 from semantic_kernel.functions import kernel_function
+
+
+
 
 # AutoGen Modules
 from autogen_agentchat.agents import AssistantAgent
 from autogen_core.models import UserMessage
 from autogen_ext.models.azure import AzureAIChatCompletionClient
-from azure.core.credentials import AzureKeyCredential              ### NOT the same as Azure endpoint i think
+from azure.core.credentials import AzureKeyCredential
 from autogen_core import CancellationToken
 from autogen_agentchat.messages import TextMessage
 from autogen_agentchat.ui import Console
+from autogen_agentchat.agents import AssistantAgent
+#Alternate Ollama Adapter for Autogen
+from autogen_ext.models.semantic_kernel import SKChatCompletionAdapter
+from semantic_kernel import Kernel
+from semantic_kernel.connectors.ai.ollama import OllamaChatCompletion, OllamaChatPromptExecutionSettings
+from semantic_kernel.memory.null_memory import NullMemory
+
+
+
 
 # Azure AI Modules
 from azure.ai.projects import AIProjectClient
-from azure.ai.projects.models import CodeInterpreterTool          ### NOT WORKING
-from azure.identity import DefaultAzureCredential                   ### 
+from azure.ai.projects.models import CodeInterpreterTool  
+from azure.identity import DefaultAzureCredential                   
 
 # Azure OpenAI Modules
 
@@ -138,7 +151,7 @@ agent_ollama = ChatCompletionAgent(
 
 
 #####################################################
-#Azure AI Client Initialization - for AutoGen in lesson 2
+#Client Initialization - for AutoGen in lesson 2
 
 client_2 = AzureAIChatCompletionClient(
     model="gpt-4o-mini",
@@ -152,19 +165,25 @@ client_2 = AzureAIChatCompletionClient(
     },
 )
 
-# Simple Sample Usage:
-# result =  asyncio.run(client.create([UserMessage(content="What is the capital of France?", source="user")]))
-# print(result)
+### ALT OLLAMA CLIENT
+sk_client = OllamaChatCompletion(
+    host="host.docker.internal:11434",
+    ai_model_id="llama3.2:1b", 
+)
+ollama_settings = OllamaChatPromptExecutionSettings(
+    options={"temperature": 0.5},
+)
+
+model_client = SKChatCompletionAdapter(
+    sk_client, kernel=Kernel(memory=NullMemory()), prompt_settings=ollama_settings
+)
 
 agent_2 = AssistantAgent(
     name="assistant",
-    model_client=client_2,
-    tools=[],
+    model_client=model_client,
+    #tools=[],
     system_message="You are a travel agent that plans great vacations",
 )
-
-
-
 
 
 #####################################################
@@ -204,9 +223,19 @@ async def main_SemanticKernelUsage():
 
     user_inputs_semantic_kernel = [
         "Plan me a day trip.",
+        "I don't like that destination. Plan me another vacation.",
     ]
 
     for user_input in user_inputs_semantic_kernel:
+
+        agent_name = None
+        full_response: list[str] = []
+        function_calls: list[str] = []
+
+        # Buffer to reconstruct streaming function call
+        current_function_name = None
+        argument_buffer = ""
+
         print(f"# User: {user_input}\n")
         first_chunk = True
         async for response in agent_ollama.invoke_stream(
@@ -225,7 +254,7 @@ async def main_SemanticKernelUsage():
 
 asyncio.run(main_SemanticKernelUsage())
 
-
+print("\nSemantic Kernel Usage Over----\n\n")  # For better readability in output
 
 
 
@@ -251,9 +280,10 @@ async def assistant_run():
     
 
 # Run the function
-#asyncio.run( assistant_run())
+asyncio.run( assistant_run())
 
 
+print("\nAutogen Usage Over----\n\n")  # For better readability in output
 
 
 
