@@ -1,210 +1,13 @@
-# Biolerplate Python Module Imports
-import os
-from typing import Annotated
-from dotenv import load_dotenv
-import random  
-import asyncio
-from IPython.display import display, HTML, Image
-from typing import Any
-from pathlib import Path
-from datetime import datetime
-from pathlib import Path
-
-# Load environment variables from .env file
-load_dotenv()
+#from Module_Imports import *  # Import all the necessary modules and classes
+#from Clients_n_Agents import *  # Import the client and agent initializations
 
 
-#OpenAI Modules
-from openai import AsyncOpenAI
-
-
-# Semantic Kernel Modules
-from semantic_kernel.agents import ChatCompletionAgent, ChatHistoryAgentThread
-from semantic_kernel.connectors.ai.open_ai import OpenAIChatCompletion
-from semantic_kernel.connectors.ai.ollama import OllamaChatCompletion                                   ### ALT Ollama for Semantic Kernel
-from semantic_kernel.functions import kernel_function
-
-
-
-
-# AutoGen Modules
-from autogen_agentchat.agents import AssistantAgent
-from autogen_core.models import UserMessage
-from autogen_ext.models.azure import AzureAIChatCompletionClient
-from azure.core.credentials import AzureKeyCredential
-from autogen_core import CancellationToken
-from autogen_agentchat.messages import TextMessage
-from autogen_agentchat.ui import Console
-from autogen_agentchat.agents import AssistantAgent
-#Alternate Ollama Adapter for Autogen
-from autogen_ext.models.semantic_kernel import SKChatCompletionAdapter
-from semantic_kernel import Kernel
-from semantic_kernel.connectors.ai.ollama import OllamaChatCompletion, OllamaChatPromptExecutionSettings
-from semantic_kernel.memory.null_memory import NullMemory
-
-
-
-
-# Azure AI Modules
-from azure.ai.projects import AIProjectClient
-from azure.ai.projects.models import CodeInterpreterTool  
-from azure.identity import DefaultAzureCredential                   
-
-# Azure OpenAI Modules
-
-
-
-
-
-
-#####################################################
-#####################################################
-#####################################################
-# Region: Python BiolerPlate Code
-
-
-#From Lesson 1-file1
-class DestinationsPlugin:
-    """A List of Random Destinations for a vacation."""
-
-    def __init__(self):
-        # List of vacation destinations
-        self.destinations = [
-            "Barcelona, Spain",
-            "Paris, France",
-            "Berlin, Germany",
-            "Tokyo, Japan",
-            "Sydney, Australia",
-            "New York, USA",
-            "Cairo, Egypt",
-            "Cape Town, South Africa",
-            "Rio de Janeiro, Brazil",
-            "Bali, Indonesia"
-        ]
-        # Track last destination to avoid repeats
-        self.last_destination = None
-
-    @kernel_function(description="Provides a random vacation destination.")
-    def get_random_destination(self) -> Annotated[str, "Returns a random vacation destination."]:
-        # Get available destinations (excluding last one if possible)
-        available_destinations = self.destinations.copy()
-        if self.last_destination and len(available_destinations) > 1:
-            available_destinations.remove(self.last_destination)
-
-        # Select a random destination
-        destination = random.choice(available_destinations)
-
-        # Update the last destination
-        self.last_destination = destination
-
-        return destination
-
-
-
-
-
-
-
-
-#####################################################
-#####################################################
-#####################################################
-# Region: Client Initializations
-
-
-
-
-#####################################################
-# OpenAI Client Initialization - for semantic Kernel in lesson 1 & 2
-client = AsyncOpenAI(
-    api_key=os.environ.get("GITHUB_TOKEN"), 
-    base_url="https://models.inference.ai.azure.com/", # GitHub Models endpoint presumably
-)
-
-chat_completion_service = OpenAIChatCompletion(
-    ai_model_id="gpt-4o-mini",
-    async_client=client,
-)
-
-agent = ChatCompletionAgent(
-    service=chat_completion_service,  # OpenAI chat completion service - provided by GitHub Models
-    plugins=[DestinationsPlugin()],
-    name="TravelAgent",
-    instructions="You are a helpful AI Agent that can help plan vacations for customers at random destinations",
-)
-
-
-### ALTERNATIVE: Ollama Client Initialization - for semantic Kernel in lesson 1 & 2
-chat_completion_service_ollama = OllamaChatCompletion(
-    ai_model_id="mistral-nemo:latest",
-    host="http://host.docker.internal:11434"
-    # service_id="my-service-id", # Optional; for targeting specific services within Semantic Kernel
-)
-
-agent_ollama = ChatCompletionAgent(
-    service=chat_completion_service_ollama,
-    # plugins=[DestinationsPlugin()],
-    name="TravelAgent",
-    instructions="You are a helpful AI Agent that can help plan vacations for customers at random destinations",
-)
-
-
-
-#####################################################
-#Client Initialization - for AutoGen in lesson 2
-
-client_2 = AzureAIChatCompletionClient(
-    model="gpt-4o-mini",
-    endpoint="https://models.inference.ai.azure.com",
-    credential=AzureKeyCredential(os.getenv("GITHUB_TOKEN")),
-    model_info={
-        "json_output": True,
-        "function_calling": True,
-        "vision": True,
-        "family": "unknown",
-    },
-)
-
-### ALT OLLAMA CLIENT
-sk_client = OllamaChatCompletion(
-    host="host.docker.internal:11434",
-    ai_model_id="llama3.2:1b", 
-)
-ollama_settings = OllamaChatPromptExecutionSettings(
-    options={"temperature": 0.5},
-)
-
-model_client = SKChatCompletionAdapter(
-    sk_client, kernel=Kernel(memory=NullMemory()), prompt_settings=ollama_settings
-)
-
-agent_2 = AssistantAgent(
-    name="assistant",
-    model_client=model_client,
-    #tools=[],
-    system_message="You are a travel agent that plans great vacations",
-)
-
-
-#####################################################
-# Azure AI Project Client Initialization - for AzureAiAgent in lesson 2
-
-project_client = AIProjectClient.from_connection_string(
-    credential=DefaultAzureCredential(), conn_str=os.environ["PROJECT_CONNECTION_STRING"]
-)
-
-
-
-
-
-
-#####################################################
-#####################################################
-#####################################################
-# Region: Actual GenAI Code
-
-
-
+from datetime import time
+from common_modules import *
+import Semantic_Kernel as sk
+import autogen as ag
+import testing_AZ_14thJunM as AZ_AI
+from azure_ai_modules import *
 
 
 #####################################################
@@ -219,17 +22,19 @@ async def main_SemanticKernelUsage():
     # Create a new thread for the agent
     # If no thread is provided, a new thread will be
     # created and returned with the initial response
-    thread: ChatHistoryAgentThread | None = None
+    thread: sk.ChatHistoryAgentThread | None = None
 
-    user_inputs_semantic_kernel = [
-        "Plan me a day trip.",
-        "I don't like that destination. Plan me another vacation.",
+    user_inputs = [
+        "What destinations are available?",
+        "Is Barcelona available?",
+        "Are there any vacation destinations available not in Europe?",
     ]
 
-    for user_input in user_inputs_semantic_kernel:
+    for user_input in user_inputs:
+        #html_output = f"{user_input}\n\n"
 
         agent_name = None
-        full_response: list[str] = []
+        full_response = ""
         function_calls: list[str] = []
 
         # Buffer to reconstruct streaming function call
@@ -238,23 +43,65 @@ async def main_SemanticKernelUsage():
 
         print(f"# User: {user_input}\n")
         first_chunk = True
-        async for response in agent_ollama.invoke_stream(
-            messages=user_input, thread=thread,
+
+        async for response in sk.openai_agent.invoke_stream(
+            messages=user_input,
+            thread=thread,
         ):
-            # 5. Print the response
-            if first_chunk:
-                print(f"# {response.name}: ", end="", flush=True)
-                first_chunk = False
-            print(f"{response}", end="", flush=True)
             thread = response.thread
-        print()
+            agent_name = response.name
+            content_items = list(response.items)
+
+            for item in content_items:
+
+                if isinstance(item, sk.FunctionCallContent):
+                    if item.function_name:
+                        current_function_name = item.function_name
+                    # Accumulate arguments (streamed in chunks)
+                    if isinstance(item.arguments, str):
+                        argument_buffer += item.arguments
+
+                elif isinstance(item, sk.FunctionResultContent):
+                    # Finalize any pending function call before showing result
+                    if current_function_name:
+                        formatted_args = argument_buffer.strip()
+                        try:
+                            parsed_args = json.loads(formatted_args)
+                            formatted_args = json.dumps(parsed_args)
+                        except Exception:
+                            pass  # leave as raw string
+                        function_calls.append(f"Calling function: {current_function_name}({formatted_args})")
+                        full_response += f"\naFunction Call: {current_function_name}({formatted_args})\n"
+                        current_function_name = None
+                        argument_buffer = ""
+
+                    function_calls.append(f"\nFunction Result:\n\n{item.result}")
+                    full_response += f"\nFunction Result:\n\n{item.result}\n"
+
+                elif isinstance(item, sk.StreamingTextContent) and item.text:
+                    full_response += str(item.text)
+        
+        full_response = f"{agent_name or 'Assistant'}: \n\n" + f"{''.join(full_response)}"
+        
+
+        print(full_response + "\n")
 
     # Clean up the thread
     await thread.delete() if thread else None
 
-asyncio.run(main_SemanticKernelUsage())
+#asyncio.run(main_SemanticKernelUsage())
 
 print("\nSemantic Kernel Usage Over----\n\n")  # For better readability in output
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -262,36 +109,103 @@ print("\nSemantic Kernel Usage Over----\n\n")  # For better readability in outpu
 #####################################################
 # Autogen Usage:
 
-async def assistant_run():
-    # Define the query
-    user_query = "Plan me a great sunny vacation"
 
+async def ask_rag_agent(query: str, context_provider: ag.ContextProvider, location: str = None):
+    """
+    Sends a query to the assistant agent with context from the provider.
     
-    print(f"# User: {user_query}\n")                                            ###To Test!! (OG HTML output in lesson-2-file-1)
+    Args:
+        query: The user's question
+        context_provider: The context provider instance
+        location: Optional location for weather queries
+    """
+    try:
+        # Get unified context
+        context = context_provider.get_unified_context(query, location)
+        
+        # Augment the query with context
+        augmented_query = (
+            f"{context}\n\n"
+            f"User Query: {query}\n\n"
+            "Based ONLY on the above context, please provide a helpful answer."
+        )
 
-    # Execute the agent response
-    response = await agent_2.on_messages(
-        [TextMessage(content=user_query, source="user")],
-        cancellation_token=CancellationToken(),
-    )
-
-    print(f"# {agent.name}: ", end="", flush=True)
-    print(f"{response.chat_message.content}", end="", flush=True)               ###To Test!! (OG HTML output in lesson-2-file-1)
+        # Send the augmented query to the assistant
+        start_time = time.time()
+        response = await ag.openai_agent.on_messages(
+            [ag.TextMessage(content=augmented_query, source="user")],
+            cancellation_token=ag.CancellationToken(),
+        )
+        processing_time = time.time() - start_time
+        
+        return {
+            'query': query,
+            'response': response.chat_message.content,
+            'processing_time': processing_time,
+            'location': location
+        }
+    except Exception as e:
+        print(f"Error processing query: {e}")
+        return None
     
 
-# Run the function
-asyncio.run( assistant_run())
+async def main():
+    # Initialize context provider
+    context_provider = ag.ContextProvider(ag.collection)
+    
+    # Example queries
+    queries = [
+        {"query": "What does Contoso's travel insurance cover?"},
+        {"query": "What's the weather like in London?", "location": "london"},
+        {"query": "What luxury destinations does Contoso offer and what's the weather in Paris?", "location": "paris"},
+    ]
+    
+    print("=== Autogen RAG Demo ===")
+    for query_data in queries:
+        query = query_data["query"]
+        location = query_data.get("location")
+        
+        print(f"\n\nQuery: {query}")
+        if location:
+            print(f"Location: {location}")
+        
+        # Show the context being used
+        context = context_provider.get_unified_context(query, location)
+        print("\n--- Context Used ---")
+        print(context)
+        print("-------------------")
+        
+        # Get response from the agent
+        result = await ask_rag_agent(query, context_provider, location)
+        if result:
+            print(f"\nResponse: {result['response']}")
+        print("\n" + "="*50)
 
+#asyncio.run(main())
 
 print("\nAutogen Usage Over----\n\n")  # For better readability in output
 
 
 
 
-#####################################################
-# Azure AI Client Usage:
 
+
+
+
+
+
+
+
+
+
+
+# #####################################################
+# # Azure AI Client Usage:
+#
 async def run_agent_with_visualization():
+
+    project_client = AZ_AI.get_azure_openai_client_with_entra_id()
+
     html_output = "<h2>Azure AI Agent Execution</h2>"
 
     with project_client:
@@ -422,4 +336,7 @@ async def run_agent_with_visualization():
             display(Image(img_file))
 
 # Execute the function
-#asyncio.run(run_agent_with_visualization())
+asyncio.run(run_agent_with_visualization())
+
+
+print("\nAzureAI Usage Over----\n\n")  # For better readability in output

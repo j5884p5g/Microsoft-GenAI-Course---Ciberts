@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dotnet/dev-proxy/main/schemas/v0.28.0/rc.schema.json",
+
+  
+  "plugins": [
+    {
+      "name": "OpenAIMockResponsePlugin",
+      "enabled": true,
+      "pluginPath": "~appFolder/plugins/dev-proxy-plugins.dll"
+    }
+  ],
+
+  
+  "urlsToWatch": [
+    "https://*.openai.azure.com/openai/deployments/*/completions*"
+  ],
+
+  
+  "languageModel": {
+    "enabled": true,
+    "client": "Ollama",           
+    "model":  "llama3:instruct",  
+    "url":    "http://localhost:8897/v1/"
+  }
+}
