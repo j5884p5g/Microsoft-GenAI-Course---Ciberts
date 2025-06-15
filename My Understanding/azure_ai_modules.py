@@ -15,3 +15,4 @@ from datetime import datetime
 
 from IPython.display import display, HTML, Image
 from pathlib import Path
+from typing import Any
