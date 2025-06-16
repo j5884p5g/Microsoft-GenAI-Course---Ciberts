@@ -6,6 +6,8 @@ This script uses your Azure CLI login credentials (Entra ID) to authenticate
 with Azure OpenAI, eliminating the need for API keys.
 """
 
+##################    NOTE that you have to sign in using "az login" in the correct cli before using AzureCliCredential     ##################
+
 import asyncio
 from openai import AzureOpenAI
 from azure.identity import AzureCliCredential, DefaultAzureCredential

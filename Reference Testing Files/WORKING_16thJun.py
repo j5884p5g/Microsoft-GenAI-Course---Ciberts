@@ -1,3 +1,6 @@
+from dotenv import load_dotenv
+load_dotenv()
+
 
 import os
 from azure.ai.inference import ChatCompletionsClient
@@ -9,7 +12,7 @@ model_name = "gpt-4o"
 
 client = ChatCompletionsClient(
     endpoint=endpoint,
-    credential=AzureKeyCredential("YrTGuMK7wxqG3V70LlnkGAS1aYeNSZcNrv3QQcb533pTs2pGPOE1JQQJ99BEACHYHv6XJ3w3AAAAACOGxpLP"),
+    credential=AzureKeyCredential(str(os.getenv("AZURE_OPENAI_API_KEY_ciberts_9023"))),
     
 )
 
@@ -25,3 +28,4 @@ response = client.complete(
 )
 
 print(response.choices[0].message.content)
+
